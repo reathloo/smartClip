@@ -112,13 +112,15 @@ final class AppModel: ObservableObject {
         self.copyConfirmationDelay = copyConfirmationDelay
         self.systemIntegrationsEnabled = systemIntegrationsEnabled
         self.lastChangeCount = pasteboard.changeCount
+        let hasExistingInstallation = defaults.object(forKey: "onboardingComplete") != nil
         cardView = defaults.bool(forKey: "cardView")
         relativeTimestamps = defaults.object(forKey: "relativeTimestamps") as? Bool ?? false
         let initialAppearance = defaults.string(forKey: "appearanceMode").flatMap(AppearanceMode.init(rawValue:))
-            ?? (defaults.bool(forKey: "darkMode") ? .midnight : .light)
+            ?? (defaults.object(forKey: "darkMode") as? Bool).map { $0 ? .midnight : .light }
+            ?? (hasExistingInstallation ? .light : .midnight)
         appearanceMode = initialAppearance
         darkMode = initialAppearance != .light
-        transparentUI = defaults.bool(forKey: "transparentUI")
+        transparentUI = defaults.object(forKey: "transparentUI") as? Bool ?? !hasExistingInstallation
         pauseMode = defaults.bool(forKey: "paused") ? .manual : .active
         recoveryAction = nil
         normalDays = defaults.object(forKey: "normalDays") as? Int ?? 30
@@ -160,6 +162,10 @@ final class AppModel: ObservableObject {
         model.normalDays = 30
         model.sensitiveSeconds = 3_600
         model.autoPaste = false
+        model.appearanceMode = .light
+        model.darkMode = false
+        model.transparentUI = false
+        model.lanSharingEnabled = false
         model.excludedBundles = ["com.apple.Terminal"]
         model.knownApps = [("com.apple.Safari", "Safari"), ("com.apple.Terminal", "Terminal")]
         return model

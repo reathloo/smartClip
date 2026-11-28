@@ -646,7 +646,11 @@ func runCoreChecks() async throws {
         try expect(f.model.shortcut == nil && !f.model.autoPaste && !f.model.onboardingComplete, "Unsafe first-run default")
         try expect(f.model.normalDays == 30 && f.model.sensitiveSeconds == 3_600, "Wrong retention default")
         try expect(!f.model.relativeTimestamps, "Relative timestamps should be opt-in")
-        try expect(!f.model.transparentUI, "Transparent interface should be opt-in")
+        try expect(f.model.appearanceMode == .midnight && f.model.darkMode && f.model.transparentUI,
+                   "Fresh installs should start with the translucent Midnight appearance")
+        try expect(!f.model.detectQRCodes && !f.model.recognizeImageText,
+                   "Image recognition should be opt-in")
+        try expect(!f.model.lanSharingEnabled, "Nearby sharing should be opt-in")
         f.model.setCardView(true); f.model.setDarkMode(true); f.model.setPaused(true); f.model.setNormalDays(90)
         f.model.setRelativeTimestamps(true)
         f.model.setTransparentUI(true)
@@ -669,6 +673,30 @@ func runCoreChecks() async throws {
         try expect(themed.appearanceMode == .forest && themed.darkMode, "Appearance theme not persisted")
         f.model.setExcluded("test.excluded", excluded: false)
         try expect(f.model.excludedBundles.isEmpty, "Unexclude failed")
+    }
+    test("model.existing-install-keeps-legacy-appearance-defaults") {
+        let suite = "dev.smartclip.legacy-appearance.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            pasteboard.releaseGlobally()
+        }
+        defaults.set(true, forKey: "onboardingComplete")
+        let model = AppModel(defaults: defaults, pasteboard: pasteboard, systemIntegrationsEnabled: false)
+        try expect(model.appearanceMode == .light && !model.darkMode && !model.transparentUI,
+                   "An existing install without appearance preferences was unexpectedly restyled")
+    }
+    integration("model.image-capture-adds-decoded-qr-entry") { f in
+        let expected = "https://github.com/reathloo/smartClip/issues/14"
+        f.model.setMonitoring(true)
+        f.model.setDetectQRCodes(true)
+        try f.writeImage(qrPNG(expected))
+        f.poll()
+        let entries = try f.db.list()
+        try expect(entries.contains { $0.kind == .image }, "Original QR image was not stored")
+        try expect(entries.contains { $0.kind == .url && $0.preview == expected },
+                   "Decoded QR content was not stored as a URL entry")
     }
     integration("model.onboarding-pause-and-change-count") { f in
         try f.write("before opt in"); f.poll()
