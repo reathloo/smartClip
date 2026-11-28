@@ -64,11 +64,17 @@ optional experimental translucent interface.
 | Text, URLs, email, code, images, and file references | Search by type, time, source app, and favorites | Encrypted local payloads |
 | Duplicate handling and source-app estimate | Keyboard actions, drag-and-drop, exact or relative timestamps, and automatic paste | Sensitive-content masking or complete exclusion |
 | File type, size, and modification details in preview | Encrypted notes, named favorites, and per-entry retention | Capture pauses, permission checks, and excluded apps |
-| Automatic cleanup and storage limits | Menu-bar status and launch at login | Keep-favorites cleanup and no telemetry |
+| Automatic cleanup and storage limits | Optional local QR-code and image-text recognition | Keep-favorites cleanup and no telemetry |
+| Encrypted, approved sharing with nearby Macs | Menu-bar status and launch at login | No cloud processing of recognized images, text, or nearby transfers |
 
 > [!NOTE]
 > SmartClip stores references to files rather than copying them. Source-app,
 > code, and sensitive-content detection are intentionally best-effort.
+
+Nearby sharing is opt-in and sends one selected entry at a time over the local
+network. Both Macs must compare a fresh six-digit code and approve each transfer.
+File references are not transferable because their local paths do not identify
+the same files on another Mac.
 
 ## Install
 
