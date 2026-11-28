@@ -410,6 +410,42 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            SettingsCard("Image recognition", symbol: "viewfinder") {
+                settingToggle(
+                    "Detect QR codes",
+                    detail: "Adds decoded QR content as a separate encrypted history entry.",
+                    value: Binding(get: { model.detectQRCodes }, set: { model.setDetectQRCodes($0) })
+                )
+                Divider()
+                settingToggle(
+                    "Recognize text in images",
+                    detail: "Adds locally recognized text as a separate encrypted history entry.",
+                    value: Binding(get: { model.recognizeImageText }, set: { model.setRecognizeImageText($0) })
+                )
+                Text("Image analysis uses Apple's Vision framework and stays on this Mac.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            SettingsCard("Nearby sharing", symbol: "laptopcomputer.and.arrow.down") {
+                settingToggle(
+                    "Share with nearby Macs",
+                    detail: "Finds SmartClip on the same local network. Every transfer requires approval on both Macs.",
+                    value: Binding(get: { model.lanSharingEnabled }, set: { model.setLANSharingEnabled($0) })
+                )
+                if model.lanSharingEnabled {
+                    Divider()
+                    Label(model.lanSharing.statusMessage,
+                          systemImage: model.lanSharing.peers.isEmpty ? "wifi.exclamationmark" : "wifi")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                    ForEach(model.lanSharing.peers) { peer in
+                        Label(peer.name, systemImage: "desktopcomputer")
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                }
+                Text("SmartClip uses a new encrypted session and matching six-digit code for every transfer. Nothing is uploaded.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             SettingsCard("Exclude apps", symbol: "app.badge.checkmark") {
                 Text("Future copies from these apps are ignored. The source app is estimated at capture time.")
                     .font(.system(size: 11)).foregroundStyle(.secondary).lineSpacing(2)

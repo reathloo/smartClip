@@ -4,6 +4,7 @@ import Combine
 import CryptoKit
 import CSQLite
 import Carbon
+import CoreImage.CIFilterBuiltins
 import UniformTypeIdentifiers
 
 private struct CheckFailure: LocalizedError {
@@ -52,6 +53,10 @@ private final class Fixture {
         item.setString(text, forType: .string)
         if let marker { item.setString("", forType: .init(marker)) }
         try expect(pasteboard.writeObjects([item]), "Failed to write private test pasteboard")
+    }
+    func writeImage(_ data: Data) throws {
+        pasteboard.clearContents()
+        try expect(pasteboard.setData(data, forType: .png), "Failed to write image to private test pasteboard")
     }
     func poll(denied: Bool = false, bundle: String = "test.app") {
         model.processChanges(sourceName: "Test App", sourceBundleID: bundle, accessDenied: denied)
@@ -120,6 +125,109 @@ func runCoreChecks() async throws {
         bitmap.bitmapData?.initialize(repeating: 0, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
         bitmap.setColor(NSColor(deviceRed: 0.1, green: 0.5, blue: 0.4, alpha: 1), atX: 0, y: 0)
         return bitmap.representation(using: .png, properties: [:])!
+    }
+    func qrPNG(_ value: String) throws -> Data {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(value.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 12, y: 12)),
+              let image = CIContext().createCGImage(output, from: output.extent) else {
+            throw CheckFailure(message: "QR fixture generation failed")
+        }
+        return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
+    }
+    func textPNG(_ value: String) throws -> Data {
+        let image = NSImage(size: NSSize(width: 900, height: 220))
+        image.lockFocus()
+        NSColor.white.setFill()
+        NSRect(origin: .zero, size: image.size).fill()
+        (value as NSString).draw(
+            in: NSRect(x: 35, y: 55, width: 830, height: 120),
+            withAttributes: [
+                .font: NSFont.systemFont(ofSize: 72, weight: .semibold),
+                .foregroundColor: NSColor.black
+            ]
+        )
+        image.unlockFocus()
+        guard let tiff = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff),
+              let png = bitmap.representation(using: .png, properties: [:]) else {
+            throw CheckFailure(message: "OCR fixture generation failed")
+        }
+        return png
+    }
+
+    test("image-analysis.normalizes-derived-text") {
+        let result = ImageAnalysisResult(
+            qrPayloads: [" https://smartclip.app ", "https://smartclip.app", ""],
+            recognizedText: "Local OCR"
+        )
+        try expect(result.derivedTexts == ["https://smartclip.app", "Local OCR"],
+                   "Image analysis did not normalize or deduplicate derived text")
+    }
+
+    test("image-analysis.detects-real-qr-code") {
+        let expected = "https://github.com/reathloo/smartClip"
+        let result = try ImageContentAnalyzer.analyze(
+            qrPNG(expected), detectQRCodes: true, recognizeText: false
+        )
+        try expect(result.qrPayloads.contains(expected), "Vision did not decode the QR fixture")
+    }
+
+    test("image-analysis.recognizes-real-text") {
+        let result = try ImageContentAnalyzer.analyze(
+            textPNG("SMARTCLIP 2026"), detectQRCodes: false, recognizeText: true
+        )
+        try expect(result.recognizedText?.contains("SMARTCLIP 2026") == true,
+                   "Vision did not recognize the OCR fixture")
+    }
+
+    test("lan.crypto-agreement-and-authenticated-message") {
+        let sender = Curve25519.KeyAgreement.PrivateKey()
+        let receiver = Curve25519.KeyAgreement.PrivateKey()
+        let requestID = UUID()
+        let senderSecrets = try LANShareCrypto.derive(
+            localPrivateKey: sender,
+            remotePublicKeyData: receiver.publicKey.rawRepresentation,
+            requestID: requestID
+        )
+        let receiverSecrets = try LANShareCrypto.derive(
+            localPrivateKey: receiver,
+            remotePublicKeyData: sender.publicKey.rawRepresentation,
+            requestID: requestID
+        )
+        try expect(senderSecrets.verificationCode == receiverSecrets.verificationCode,
+                   "LAN peers derived different verification codes")
+        try expect(senderSecrets.verificationCode.count == 6,
+                   "LAN verification code does not contain six digits")
+        let encrypted = try LANShareCrypto.seal(.accept, using: senderSecrets.key, requestID: requestID)
+        guard case .accept = try LANShareCrypto.open(encrypted, using: receiverSecrets.key, requestID: requestID) else {
+            throw CheckFailure(message: "LAN encrypted message did not round-trip")
+        }
+        try expectFailure {
+            _ = try LANShareCrypto.open(encrypted, using: receiverSecrets.key, requestID: UUID())
+        }
+    }
+
+    test("lan.crypto-rejects-tampering") {
+        let sender = Curve25519.KeyAgreement.PrivateKey()
+        let receiver = Curve25519.KeyAgreement.PrivateKey()
+        let requestID = UUID()
+        let senderSecrets = try LANShareCrypto.derive(
+            localPrivateKey: sender,
+            remotePublicKeyData: receiver.publicKey.rawRepresentation,
+            requestID: requestID
+        )
+        let receiverSecrets = try LANShareCrypto.derive(
+            localPrivateKey: receiver,
+            remotePublicKeyData: sender.publicKey.rawRepresentation,
+            requestID: requestID
+        )
+        var encrypted = try LANShareCrypto.seal(.accept, using: senderSecrets.key, requestID: requestID)
+        encrypted[encrypted.startIndex] ^= 0x01
+        try expectFailure {
+            _ = try LANShareCrypto.open(encrypted, using: receiverSecrets.key, requestID: requestID)
+        }
     }
 
     await asyncTest("image.thumbnail-bounds") {
@@ -542,11 +650,16 @@ func runCoreChecks() async throws {
         f.model.setCardView(true); f.model.setDarkMode(true); f.model.setPaused(true); f.model.setNormalDays(90)
         f.model.setRelativeTimestamps(true)
         f.model.setTransparentUI(true)
+        f.model.setDetectQRCodes(true)
+        f.model.setRecognizeImageText(true)
+        f.model.setLANSharingEnabled(true)
         f.model.setSensitiveSeconds(300); f.model.setExcluded("  test.excluded  ", excluded: true)
         f.model.setExcluded("   ", excluded: true); f.model.setMonitoring(true)
         let reloaded = AppModel(defaults: f.defaults, pasteboard: f.pasteboard)
         try expect(reloaded.cardView && reloaded.darkMode && reloaded.appearanceMode == .midnight
                    && reloaded.relativeTimestamps && reloaded.transparentUI
+                   && reloaded.detectQRCodes && reloaded.recognizeImageText
+                   && reloaded.lanSharingEnabled
                    && reloaded.isPaused && reloaded.onboardingComplete,
                    "Settings not persisted")
         try expect(reloaded.normalDays == 90 && reloaded.sensitiveSeconds == 300, "Retention not persisted")

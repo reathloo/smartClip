@@ -78,6 +78,31 @@ struct HistoryView: View {
         } message: {
             Text("This removes the entry from SmartClip. The current macOS clipboard is unchanged.")
         }
+        .alert(lanPairingTitle, isPresented: Binding(
+            get: { model.lanSharing.pendingPairing != nil },
+            set: { presented in
+                if !presented, let prompt = model.lanSharing.pendingPairing {
+                    model.respondToLANPairing(prompt, accepted: false)
+                }
+            }
+        )) {
+            Button("Approve") {
+                if let prompt = model.lanSharing.pendingPairing {
+                    model.respondToLANPairing(prompt, accepted: true)
+                }
+            }
+            .keyboardShortcut(.defaultAction)
+            Button("Cancel", role: .cancel) {
+                if let prompt = model.lanSharing.pendingPairing {
+                    model.respondToLANPairing(prompt, accepted: false)
+                }
+            }
+        } message: {
+            if let prompt = model.lanSharing.pendingPairing {
+                Text(L10n.text("Verify that code %@ is shown on %@, then approve on both Macs.",
+                               prompt.verificationCode, prompt.peerName))
+            }
+        }
         .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 1), value: model.cardView)
         .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 1), value: model.filter)
     }
@@ -104,6 +129,14 @@ struct HistoryView: View {
                 }
             }
             footer
+        }
+    }
+
+    private var lanPairingTitle: String {
+        guard let prompt = model.lanSharing.pendingPairing else { return L10n.text("Confirm nearby transfer") }
+        switch prompt.direction {
+        case .sending: return L10n.text("Send to %@?", prompt.peerName)
+        case .receiving: return L10n.text("Receive from %@?", prompt.peerName)
         }
     }
 
@@ -823,6 +856,20 @@ private struct ClipRow: View {
         Menu {
             Button("Copy", systemImage: "doc.on.doc") { model.copy(item) }
             if item.kind == .url { Button("Open URL", systemImage: "arrow.up.right") { model.openURL(item) } }
+            if model.lanSharingEnabled {
+                Menu("Send to nearby Mac", systemImage: "laptopcomputer.and.arrow.down") {
+                    if model.lanSharing.peers.isEmpty {
+                        Text("No nearby Macs found")
+                    } else {
+                        ForEach(model.lanSharing.peers) { peer in
+                            Button(peer.name, systemImage: "desktopcomputer") {
+                                model.sendToNearbyMac(item, peer: peer)
+                            }
+                            .disabled(item.kind == .files)
+                        }
+                    }
+                }
+            }
             Button(item.isPinned ? L10n.text("Unpin") : L10n.text("Pin"), systemImage: "pin") { model.pin(item) }
             Button(item.favoriteName == nil ? L10n.text("Name favorite …") : L10n.text("Rename favorite …"),
                    systemImage: "tag") {
