@@ -66,12 +66,18 @@ Kartenansichten sowie eine optionale experimentelle transparente Oberfläche.
 | Texte, URLs, E-Mail-Adressen, Code, Bilder und Dateiverweise | Suche nach Typ, Zeitraum, Quell-App und Favoriten | Verschlüsselte lokale Inhalte |
 | Behandlung von Duplikaten und Schätzung der Quell-App | Tastaturaktionen, Drag-and-drop, genaue oder relative Zeitstempel und automatisches Einfügen | Maskierung oder vollständiger Ausschluss sensibler Inhalte |
 | Dateityp, Größe und Änderungsdatum in der Vorschau | Verschlüsselte Notizen, benannte Favoriten und Aufbewahrung pro Eintrag | Aufzeichnungspausen, Berechtigungsprüfungen und ausgeschlossene Apps |
-| Automatische Bereinigung und Speicherlimits | Status in der Menüleiste und Start bei der Anmeldung | Bereinigung unter Beibehaltung von Favoriten und keine Telemetrie |
+| Automatische Bereinigung und Speicherlimits | Optionale lokale QR-Code- und Bildtexterkennung | Bereinigung unter Beibehaltung von Favoriten und keine Telemetrie |
+| Verschlüsselte, bestätigte Freigabe an Macs in der Nähe | Status in der Menüleiste und Start bei der Anmeldung | Keine Cloud-Verarbeitung erkannter Bilder, Texte oder lokaler Übertragungen |
 
 > [!NOTE]
 > SmartClip speichert Verweise auf Dateien, statt die Dateien zu kopieren. Die
 > Erkennung von Quell-App, Code und sensiblen Inhalten arbeitet bewusst nach
 > bestem Wissen und kann nicht jeden Fall erkennen.
+
+Die Freigabe im lokalen Netzwerk ist optional und sendet jeweils nur einen
+ausgewählten Eintrag. Beide Macs müssen für jede Übertragung einen neuen
+sechsstelligen Code vergleichen und zustimmen. Dateiverweise werden nicht
+übertragen, da lokale Pfade auf einem anderen Mac nicht dieselben Dateien bezeichnen.
 
 ## Installation
 
