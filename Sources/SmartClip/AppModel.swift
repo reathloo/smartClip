@@ -4,6 +4,11 @@ import Carbon
 import Combine
 import ServiceManagement
 
+private struct CapturedClip: Sendable {
+    let payload: ClipPayload
+    let sensitive: Bool
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
@@ -39,6 +44,9 @@ final class AppModel: ObservableObject {
     @Published var normalDays: Int
     @Published var sensitiveSeconds: Int
     @Published var storeSensitive: Bool
+    @Published var detectQRCodes: Bool
+    @Published var recognizeImageText: Bool
+    @Published var lanSharingEnabled: Bool
     @Published var storageLimitBytes: Int64
     @Published var autoPaste: Bool
     @Published var excludedBundles: Set<String>
@@ -78,6 +86,8 @@ final class AppModel: ObservableObject {
     private var purgeTimer: Timer?
     private var pauseTimer: Timer?
     private var searchTask: Task<Void, Never>?
+    private var lanSharingObservation: AnyCancellable?
+    private var lanSharingStatusObservation: AnyCancellable?
     private let defaults: UserDefaults
     private let pasteboard: NSPasteboard
     private let now: () -> Date
@@ -89,6 +99,7 @@ final class AppModel: ObservableObject {
     var onOpenSettings: (() -> Void)?
     var onCheckForUpdates: (() -> Void)?
     let hotkey = HotkeyManager()
+    let lanSharing = LANSharingService()
 
     init(defaults: UserDefaults = .standard, pasteboard: NSPasteboard = .general,
          database: ClipDatabase? = nil, now: @escaping () -> Date = { .now },
@@ -113,6 +124,9 @@ final class AppModel: ObservableObject {
         normalDays = defaults.object(forKey: "normalDays") as? Int ?? 30
         sensitiveSeconds = defaults.object(forKey: "sensitiveSeconds") as? Int ?? 3_600
         storeSensitive = defaults.object(forKey: "storeSensitive") as? Bool ?? true
+        detectQRCodes = defaults.bool(forKey: "detectQRCodes")
+        recognizeImageText = defaults.bool(forKey: "recognizeImageText")
+        lanSharingEnabled = defaults.bool(forKey: "lanSharingEnabled")
         storageLimitBytes = defaults.object(forKey: "storageLimitBytes") as? Int64 ?? 500 * 1_024 * 1_024
         autoPaste = defaults.bool(forKey: "autoPaste")
         excludedBundles = Set(defaults.stringArray(forKey: "excludedBundles") ?? [])
@@ -122,6 +136,16 @@ final class AppModel: ObservableObject {
         }
         if let database {
             storageStatistics = (try? database.statistics()) ?? .empty
+        }
+        lanSharingObservation = lanSharing.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+        }
+        lanSharingStatusObservation = lanSharing.$statusMessage.dropFirst().sink { [weak self] message in
+            if !message.isEmpty { self?.showStatus(message) }
+        }
+        lanSharing.onReceive = { [weak self] clip in
+            guard let self else { return false }
+            return await self.storeReceivedLANClip(clip)
         }
     }
 
@@ -167,6 +191,7 @@ final class AppModel: ObservableObject {
             storageStatistics = try await store.statistics()
             storageReady = true
             showStatus(L10n.text("History ready."))
+            if lanSharingEnabled && systemIntegrationsEnabled { lanSharing.start() }
         } catch {
             database = nil
             historyStore = nil
@@ -230,9 +255,15 @@ final class AppModel: ObservableObject {
         guard onboardingComplete, !isPaused, let database else { return }
         guard let captured = capturedClipboardChange(sourceName: sourceName, sourceBundleID: sourceBundleID,
                                                      accessDenied: accessDenied) else { return }
+        let captures = expandedCaptures(captured)
+        guard canStore(captures) else { return }
         do {
-            try database.capture(captured.payload, sourceName: sourceName,
-                                 sourceBundleID: sourceBundleID, sensitive: captured.sensitive, at: now())
+            let captureDate = now()
+            for (index, capture) in captures.enumerated() {
+                try database.capture(capture.payload, sourceName: sourceName,
+                                     sourceBundleID: sourceBundleID, sensitive: capture.sensitive,
+                                     at: captureDate.addingTimeInterval(Double(index) / 1_000_000))
+            }
             try purge()
             if storageLimitBytes > 0 { _ = try database.enforceQuota(bytes: storageLimitBytes) }
             refresh()
@@ -247,19 +278,26 @@ final class AppModel: ObservableObject {
         guard onboardingComplete, !isPaused, let historyStore else { return }
         guard let captured = capturedClipboardChange(sourceName: sourceName, sourceBundleID: sourceBundleID,
                                                      accessDenied: accessDenied) else { return }
+        let captures = await expandedCapturesAsync(captured)
+        guard canStore(captures) else { return }
         do {
-            let outcome = try await historyStore.capture(
-                captured.payload, sourceName: sourceName, sourceBundleID: sourceBundleID,
-                sensitive: captured.sensitive, at: now(), quotaBytes: storageLimitBytes == 0 ? nil : storageLimitBytes
-            )
+            let captureDate = now()
+            for (index, capture) in captures.enumerated() {
+                _ = try await historyStore.capture(
+                    capture.payload, sourceName: sourceName, sourceBundleID: sourceBundleID,
+                    sensitive: capture.sensitive,
+                    at: captureDate.addingTimeInterval(Double(index) / 1_000_000)
+                )
+            }
+            let quota = storageLimitBytes == 0 ? nil : try await historyStore.enforceQuota(bytes: storageLimitBytes)
             _ = try await historyStore.purge(normalDays: normalDays == 0 ? nil : normalDays,
                                              sensitiveSeconds: TimeInterval(sensitiveSeconds), now: now())
             await refreshHistory(reset: true)
             knownApps = try await historyStore.knownApps()
             storageStatistics = try await historyStore.statistics()
-            if let quota = outcome.quota, quota.removedCount > 0 {
+            if let quota, quota.removedCount > 0 {
                 showStatus(L10n.text("Storage limit reached. Removed %@ oldest unpinned entries.", String(quota.removedCount)))
-            } else if outcome.quota?.blockedByPinnedItems == true {
+            } else if quota?.blockedByPinnedItems == true {
                 showStatus(L10n.text("Pinned entries exceed the storage limit. They were kept."))
             }
         } catch is CancellationError {
@@ -270,7 +308,7 @@ final class AppModel: ObservableObject {
     }
 
     private func capturedClipboardChange(sourceName: String?, sourceBundleID: String?, accessDenied: Bool)
-        -> (payload: ClipPayload, sensitive: Bool)? {
+        -> CapturedClip? {
         if clipboardAccessDenied != accessDenied {
             clipboardAccessDenied = accessDenied
             showStatus(accessDenied ? L10n.text("Clipboard access is blocked in System Settings.")
@@ -285,18 +323,48 @@ final class AppModel: ObservableObject {
             return nil
         }
         if let sourceBundleID, excludedBundles.contains(sourceBundleID) { return nil }
-        let captured: (payload: ClipPayload, sensitive: Bool)
         switch ClipboardReader.read(pasteboard) {
-        case .captured(let payload, let sensitive): captured = (payload, sensitive)
+        case .captured(let payload, let sensitive): return CapturedClip(payload: payload, sensitive: sensitive)
         case .skipped(let reason):
             if let reason { showStatus(reason) }
             return nil
         }
-        if captured.sensitive && !storeSensitive {
-            showStatus(L10n.text("Sensitive clipboard content was not stored."))
-            return nil
+    }
+
+    private func expandedCaptures(_ captured: CapturedClip) -> [CapturedClip] {
+        guard let data = captured.payload.imageData, detectQRCodes || recognizeImageText,
+              let result = try? ImageContentAnalyzer.analyze(
+                data, detectQRCodes: detectQRCodes, recognizeText: recognizeImageText
+              ) else { return [captured] }
+        return expandedCaptures(captured, result: result)
+    }
+
+    private func expandedCapturesAsync(_ captured: CapturedClip) async -> [CapturedClip] {
+        guard let data = captured.payload.imageData, detectQRCodes || recognizeImageText else { return [captured] }
+        let detectQRCodes = detectQRCodes
+        let recognizeImageText = recognizeImageText
+        guard let result = await Task.detached(priority: .utility, operation: {
+            try? ImageContentAnalyzer.analyze(
+                data, detectQRCodes: detectQRCodes, recognizeText: recognizeImageText
+            )
+        }).value else { return [captured] }
+        return expandedCaptures(captured, result: result)
+    }
+
+    private func expandedCaptures(_ captured: CapturedClip, result: ImageAnalysisResult) -> [CapturedClip] {
+        let derived = result.derivedTexts.map { text in
+            CapturedClip(payload: .text(text), sensitive: ClipClassifier.isSensitive(text: text))
         }
-        return captured
+        let imageSensitive = captured.sensitive || derived.contains(where: \.sensitive)
+        return [CapturedClip(payload: captured.payload, sensitive: imageSensitive)] + derived
+    }
+
+    private func canStore(_ captures: [CapturedClip]) -> Bool {
+        if !storeSensitive && captures.contains(where: \.sensitive) {
+            showStatus(L10n.text("Sensitive clipboard content was not stored."))
+            return false
+        }
+        return true
     }
 
     func refresh() {
@@ -854,6 +922,73 @@ final class AppModel: ObservableObject {
         defaults.set(value, forKey: "storeSensitive")
         showStatus(value ? L10n.text("Sensitive entries will use the selected short retention period.")
                          : L10n.text("Sensitive clipboard content will no longer be stored."))
+    }
+    func setDetectQRCodes(_ value: Bool) {
+        detectQRCodes = value
+        defaults.set(value, forKey: "detectQRCodes")
+    }
+    func setRecognizeImageText(_ value: Bool) {
+        recognizeImageText = value
+        defaults.set(value, forKey: "recognizeImageText")
+    }
+    func setLANSharingEnabled(_ value: Bool) {
+        lanSharingEnabled = value
+        defaults.set(value, forKey: "lanSharingEnabled")
+        if value && storageReady && systemIntegrationsEnabled { lanSharing.start() }
+        else { lanSharing.stop() }
+    }
+
+    func sendToNearbyMac(_ item: ClipSummary, peer: LANSharePeer) {
+        Task {
+            guard let payload = await loadPayload(for: item.id) else {
+                showStatus(L10n.text("The entry is no longer available or has expired."))
+                return
+            }
+            do {
+                try await lanSharing.send(payload, sensitive: item.isSensitive, to: peer)
+            } catch {
+                showStatus(error.localizedDescription)
+            }
+        }
+    }
+
+    func respondToLANPairing(_ prompt: LANPairingPrompt, accepted: Bool) {
+        lanSharing.respond(to: prompt, accepted: accepted)
+    }
+
+    private func storeReceivedLANClip(_ clip: LANReceivedClip) async -> Bool {
+        guard clip.payload.kind != .files else {
+            showStatus(LANShareError.unsupportedFiles.localizedDescription)
+            return false
+        }
+        if clip.sensitive && !storeSensitive {
+            showStatus(L10n.text("Sensitive clipboard content from %@ was not stored.", clip.peerName))
+            return false
+        }
+        do {
+            let sourceName = L10n.text("Shared from %@", clip.peerName)
+            if let database {
+                try database.capture(clip.payload, sourceName: sourceName, sourceBundleID: nil,
+                                     sensitive: clip.sensitive, at: now())
+                if storageLimitBytes > 0 { _ = try database.enforceQuota(bytes: storageLimitBytes) }
+                refresh()
+            } else if let historyStore {
+                _ = try await historyStore.capture(
+                    clip.payload, sourceName: sourceName, sourceBundleID: nil,
+                    sensitive: clip.sensitive, at: now(),
+                    quotaBytes: storageLimitBytes == 0 ? nil : storageLimitBytes
+                )
+                await refreshHistory(reset: true)
+                storageStatistics = try await historyStore.statistics()
+            } else {
+                return false
+            }
+            showStatus(L10n.text("Received securely from %@.", clip.peerName))
+            return true
+        } catch {
+            showStatus(L10n.text("Could not store entry from %@: %@", clip.peerName, error.localizedDescription))
+            return false
+        }
     }
     func setStorageLimitBytes(_ value: Int64) {
         storageLimitBytes = max(0, value)

@@ -21,6 +21,9 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSLocalNetworkUsageDescription</key><string>SmartClip finds nearby Macs so you can approve and send individual encrypted clipboard entries.</string>
+    <key>NSBonjourServices</key>
+    <array><string>_smartclip._tcp</string></array>
     <key>SUFeedURL</key><string>https://reathloo.github.io/smartClip/appcast.xml</string>
     <key>SUPublicEDKey</key><string>9zCGg/PovlcMLVjKEDACqjXtfvFdLYxgBpfdS8uIEOA=</string>
     <key>SUEnableAutomaticChecks</key><true/>

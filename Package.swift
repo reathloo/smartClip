@@ -24,8 +24,10 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("Carbon"),
                 .linkedFramework("CryptoKit"),
+                .linkedFramework("Network"),
                 .linkedFramework("Security"),
                 .linkedFramework("ServiceManagement"),
+                .linkedFramework("Vision"),
                 .unsafeFlags([
                     "-Xlinker", "-rpath", "-Xlinker", "@executable_path",
                     "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"

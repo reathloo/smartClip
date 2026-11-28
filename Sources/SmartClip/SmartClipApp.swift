@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: HistoryPanel?
     private var pauseObservation: AnyCancellable?
     private var panelAppearanceObservation: AnyCancellable?
+    private var lanPairingObservation: AnyCancellable?
     private var updaterController: SPUStandardUpdaterController?
 
     private var isUITestSession: Bool {
@@ -127,6 +128,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ).sink { [weak self] enabled, mode in
             self?.panel?.setAppearance(transparencyEnabled: enabled, mode: mode)
         }
+        lanPairingObservation = model.lanSharing.$pendingPairing
+            .compactMap { $0 }
+            .sink { [weak self] _ in self?.showHistory() }
         if !model.onboardingComplete { showSettings() }
         #if DEBUG
         if testSession != nil { toggleHistory() }
