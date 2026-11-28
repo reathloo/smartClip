@@ -65,7 +65,7 @@ struct ClipPreviewView: View {
             Divider().overlay(theme.line)
             footer
         }
-        .background(theme.canvas)
+        .background { SmartClipCanvasBackground().ignoresSafeArea() }
         .transition(.opacity)
         .task(id: item.id) {
             savedNote = item.note ?? ""
@@ -127,7 +127,7 @@ struct ClipPreviewView: View {
         }
         .padding(.horizontal, 18)
         .frame(height: 64)
-        .background(theme.surface.opacity(0.96))
+        .background { SmartClipChromeBackground() }
     }
 
     @ViewBuilder private var content: some View {
@@ -228,7 +228,7 @@ struct ClipPreviewView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .background(theme.surface.opacity(0.96))
+        .background { SmartClipChromeBackground() }
     }
 
     @ViewBuilder private func payloadView(_ payload: ClipPayload) -> some View {
@@ -242,7 +242,7 @@ struct ClipPreviewView: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .padding(22)
             }
-            .background(theme.surface)
+            .background { SmartClipGlassSurfaceBackground() }
         case .image:
             if let data = payload.imageData {
                 AsyncClipImage(data: data)
@@ -319,7 +319,10 @@ struct ClipPreviewView: View {
             }
         }
         .padding(12)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background {
+            SmartClipGlassSurfaceBackground()
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.line))
         .accessibilityElement(children: .combine)
     }
@@ -343,7 +346,7 @@ struct ClipPreviewView: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 18)
         .frame(height: 42)
-        .background(theme.surface.opacity(0.96))
+        .background { SmartClipChromeBackground() }
     }
 
     private var metadataLabel: String {

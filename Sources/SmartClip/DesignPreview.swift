@@ -52,6 +52,12 @@ func renderDesignPreviews() async throws {
     }
     model.appearanceMode = .light
     model.darkMode = false
+    model.transparentUI = true
+    model.previewedID = model.items.first?.id
+    try await snapshot(HistoryView(model: model), size: NSSize(width: 600, height: 680),
+                       scheme: .light, to: output.appendingPathComponent("preview-translucent-light.png"))
+    model.previewedID = nil
+    model.transparentUI = false
     try await snapshot(SettingsView(model: model, initialTab: .history), size: NSSize(width: 760, height: 660),
                        scheme: .light, to: output.appendingPathComponent("retention-light.png"))
     try await snapshot(SettingsView(model: model, initialTab: .privacy), size: NSSize(width: 760, height: 660),

@@ -302,14 +302,16 @@ final class HistoryPanel: NSPanel {
         appearance = NSAppearance(named: mode == .light ? .aqua : .darkAqua)
         // The standard title-bar material lightens dark custom appearances to gray.
         // Keep the native controls, but let the selected SmartClip theme provide the fill.
-        titlebarAppearsTransparent = true
+        titlebarAppearsTransparent = enabled
         titleVisibility = enabled ? .hidden : .visible
         if let titlebarView = standardWindowButton(.closeButton)?.superview {
             titlebarView.wantsLayer = true
-            titlebarView.layer?.backgroundColor = mode.windowNSColor
-                .withAlphaComponent(enabled && mode == .light ? 0.86 : 1)
-                .cgColor
+            titlebarView.layer?.backgroundColor = enabled
+                ? NSColor.clear.cgColor
+                : mode.windowNSColor.cgColor
         }
+        contentView?.needsDisplay = true
+        displayIfNeeded()
         invalidateShadow()
     }
 

@@ -128,6 +128,37 @@ struct SmartClipWindowBackground: View {
     }
 }
 
+/// Full-size content background for views that inherit SmartClip's appearance
+/// and translucency through the SwiftUI environment, such as entry previews.
+struct SmartClipCanvasBackground: View {
+    @Environment(\.clipPalette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.smartClipTranslucent) private var translucent
+
+    var body: some View {
+        if translucent && !reduceTransparency {
+            ZStack {
+                SmartClipVisualEffect(
+                    material: colorScheme == .light ? .underWindowBackground : .hudWindow,
+                    blendingMode: .behindWindow,
+                    opacity: colorScheme == .light ? 0.96 : 0.92
+                )
+                Rectangle().fill(colorScheme == .light
+                                 ? palette.canvas.opacity(0.015)
+                                 : Color.black.opacity(0.10))
+                LinearGradient(
+                    colors: [Color.white.opacity(colorScheme == .light ? 0.035 : 0.018), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+        } else {
+            palette.canvas
+        }
+    }
+}
+
 struct SmartClipGlassSurfaceBackground: View {
     @Environment(\.clipPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
