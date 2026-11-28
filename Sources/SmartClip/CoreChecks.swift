@@ -1257,6 +1257,14 @@ func runCoreChecks() async throws {
         try expect(panel.standardWindowButton(.miniaturizeButton)?.isEnabled == true, "Minimize button missing")
         try expect(!panel.isReleasedWhenClosed && panel.canBecomeKey, "Window cannot be reused/focused")
         try expect(panel.contentMinSize == NSSize(width: 700, height: 580), "Minimum size not enforced")
+        panel.setAppearance(transparencyEnabled: true, mode: .light)
+        try expect(!panel.isOpaque && panel.styleMask.contains(.fullSizeContentView)
+                   && panel.titlebarAppearsTransparent && panel.titleVisibility == .hidden,
+                   "Enabling translucency did not immediately update the panel")
+        panel.setAppearance(transparencyEnabled: false, mode: .midnight)
+        try expect(panel.isOpaque && !panel.styleMask.contains(.fullSizeContentView)
+                   && !panel.titlebarAppearsTransparent && panel.titleVisibility == .visible,
+                   "Disabling translucency did not restore the opaque panel")
     }
     integration("menu-bar.pause-actions") { f in
         let delegate = AppDelegate(model: f.model)
