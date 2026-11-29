@@ -1,12 +1,12 @@
 # SmartClip Test Report and Reproducible Verification
 
-Last updated: November 14, 2026.
+Last updated: November 29, 2026.
 
 ## Result
 
-Run the automated suite with `zsh scripts/test.sh`. It contains **143 named checks** with multiple assertions. Machine-readable results are written to `.build/test-results/core.json`; console output is written to `.build/test-results/core.log`.
+Run the automated suite with `zsh scripts/test.sh`. It contains **150 named checks** with multiple assertions. Machine-readable results are written to `.build/test-results/core.json`; console output is written to `.build/test-results/core.log`.
 
-The initial 54-check run reproduced five failures. All five were fixed, and later integration coverage expanded the suite. UI checks are separate and are not counted among the 143 automated checks.
+The initial 54-check run reproduced five failures. All five were fixed, and later integration coverage expanded the suite. UI checks are separate and are not counted among the 150 automated checks.
 
 Tests use random temporary databases, isolated UserDefaults suites, named private pasteboards, and generated keys. They do not read real clipboard history or access the real Keychain. The shortcut check temporarily registers ⌃⌥⇧⌘F18/F19 and releases both combinations afterward. It fails with an explanation if another process already owns either shortcut.
 
@@ -37,7 +37,9 @@ Sensitive values receive a ConcealedType marker when copied. Hotkey handlers and
 | Search and filters | Content and app name, case handling, type, time, source, favorite, and sensitive filters, limit, results beyond first page | Sensitive plaintext intentionally excluded from search |
 | Retention | Every preset at its exact boundary, never, favorites, recopy, setting changes, expired retrieval | Controlled time rather than a multi-day real-time run |
 | Capture | Onboarding, manual and timed pauses, restart pause, changeCount, exclusions, denied access, self-copy suppression | Operating-system permission state is simulated |
-| Settings | Safe defaults and persistent view, timestamp style, experimental translucency, pause, retention, exclusions, and onboarding | Launch at login and Accessibility permissions are not changed automatically |
+| Settings | Fresh-install Midnight/translucency defaults, legacy preference preservation, persistent view, timestamp style, pause, retention, exclusions, and onboarding | Launch at login and Accessibility permissions are not changed automatically |
+| Image analysis | Real QR decoding, OCR fixtures, normalized derived text, encrypted history capture | Vision quality depends on image quality and recognition remains opt-in |
+| Nearby sharing | Curve25519 agreement, matching verification codes, AES-GCM round trips, request binding, and tamper rejection | Two-Mac discovery and transfer remain release acceptance checks |
 | Copy | Original and masked values, URLs, email, images, files, Concealed marker, failure preservation | Automatic paste into third-party apps remains manual |
 | Shortcut | Native registration, conflict, failed replacement, removal, release, callback | Physical global key routing remains manual |
 | Window | Native close and minimize controls, movable and resizable panel, minimum size, reuse | Visibility, dragging, minimizing, and reopening need interactive confirmation |
@@ -67,7 +69,7 @@ The following behavior was checked in `.build/SmartClip Test.app`:
 - The first 100 entries load immediately and the remaining page loads explicitly without duplicates.
 - Storage usage, quota selection, keep-favorites cleanup, and the sensitive-storage policy are exposed in Settings.
 - Sensitive-only filtering shows concealed entries without revealing their payloads or private metadata.
-- Experimental translucency was checked in Light, Midnight, and Forest, including solid and translucent title-bar colors.
+- Translucency was checked in Light, Midnight, and Forest, including solid and translucent title-bar colors and immediate panel updates.
 
 Computer control sometimes activated the additional SwiftUI settings window after hiding the panel. This is not complete proof of global reopening, minimizing, or window-position persistence; those remain in the manual checklist.
 
@@ -125,3 +127,4 @@ SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift run SmartC
 - **Encrypted entry notes and concealment hardening, November 8, 2026:** expanded to 123 checks. Notes are encrypted independently, survive deduplication, participate in regular-entry search, stay concealed for sensitive entries, respect storage quotas, and are removed with their entry. Delayed preview loads and cached multi-file drag handles are revoked when sensitive content is concealed.
 - **Privacy and history responsiveness, November 13, 2026:** expanded to 142 checks. Coverage includes credential heuristics, pre-decode SQL refinements, bounded image thumbnails, cached navigation identifiers, timestamp preferences, scroll-position retention, and menu-bar reopening behavior.
 - **Release security review, November 14, 2026:** expanded to 143 checks. Concurrent first-run Keychain creation now reuses the existing immutable history key. The full repository history was scanned with Gitleaks, the release binary was checked for common secret patterns, Sparkle advisories were reviewed, and the complete v0.4.0 DMG verification passed.
+- **Local image analysis, nearby sharing, and appearance defaults, November 29, 2026:** expanded to 150 checks. Coverage includes real QR decoding and OCR fixtures, derived-entry capture, authenticated LAN session cryptography and tamper rejection, fresh-install Midnight/translucency defaults, legacy preference preservation, and immediate panel appearance updates.
