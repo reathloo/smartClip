@@ -5,7 +5,7 @@
 </p>
 
 <div align="center">
-  <img src="Resources/AppIcon.png" width="112" alt="SmartClip app icon">
+  <img src="Resources/READMEBrandMark-Midnight.png" width="112" alt="SmartClip clipboard mark in the Midnight appearance">
 
   **A private, encrypted clipboard history that feels at home on macOS.**
 

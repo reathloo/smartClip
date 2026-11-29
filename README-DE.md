@@ -5,7 +5,7 @@
 </p>
 
 <div align="center">
-  <img src="Resources/AppIcon.png" width="112" alt="SmartClip-App-Symbol">
+  <img src="Resources/READMEBrandMark-Midnight.png" width="112" alt="SmartClip-Zwischenablagesymbol in der Mitternacht-Darstellung">
 
   **Ein privater, verschlüsselter Zwischenablageverlauf, der sich auf macOS zu Hause fühlt.**
 
