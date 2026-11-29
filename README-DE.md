@@ -129,7 +129,7 @@ Nützliche Befehle:
 ```sh
 zsh scripts/run-dev.sh          # echte App bauen und neu starten
 zsh scripts/run-dev.sh --ui     # isolierte UI-Vorschau mit Beispieldaten
-zsh scripts/test.sh             # alle 143 Core-Checks ausführen
+zsh scripts/test.sh             # alle 150 Core-Checks ausführen
 zsh scripts/build-app.sh        # dist/SmartClip.app erstellen
 ```
 
