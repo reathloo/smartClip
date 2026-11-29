@@ -27,7 +27,7 @@
 "Recommended" = "おすすめ";
 "Remove" = "削除";
 "Appearance" = "外観";
-"Translucent interface (Experimental)" = "半透明のインターフェイス (実験的)";
+"Translucent interface" = "半透明のインターフェイス";
 "Uses a modern frosted-glass background in every appearance." = "すべての外観にモダンなすりガラスの背景を使用しています。";
 "macOS Reduce Transparency is active, so SmartClip keeps the background solid." = "macOS [透明度を下げる] がアクティブになっているため、SmartClip は背景をベタのままにします。";
 "Behavior" = "行動";

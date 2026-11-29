@@ -27,7 +27,7 @@
 "Recommended" = "추천";
 "Remove" = "제거";
 "Appearance" = "외관";
-"Translucent interface (Experimental)" = "반투명 인터페이스(실험적)";
+"Translucent interface" = "반투명 인터페이스";
 "Uses a modern frosted-glass background in every appearance." = "모든 외관에 현대적인 반투명 유리 배경을 사용합니다.";
 "macOS Reduce Transparency is active, so SmartClip keeps the background solid." = "macOS 투명도 감소가 활성화되어 SmartClip가 배경을 단색으로 유지합니다.";
 "Behavior" = "행동";

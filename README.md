@@ -25,7 +25,7 @@ service, telemetry, or remote processing.
 ## Screenshots
 
 SmartClip supports light and dark appearances, list and card layouts, and an
-optional experimental translucent interface.
+optional translucent interface.
 
 <p align="center">
   <img src="docs/screenshots/clipboard-dark-translucent.jpg" width="820" alt="SmartClip clipboard history in the dark translucent appearance">
@@ -37,7 +37,7 @@ optional experimental translucent interface.
 
 | General settings | History settings |
 | --- | --- |
-| <img src="docs/screenshots/settings-general.jpg" alt="SmartClip general settings with the experimental translucent interface option"> | <img src="docs/screenshots/settings-history.jpg" alt="SmartClip history layout, storage, and retention settings"> |
+| <img src="docs/screenshots/settings-general.jpg" alt="SmartClip general settings with the translucent interface option"> | <img src="docs/screenshots/settings-history.jpg" alt="SmartClip history layout, storage, and retention settings"> |
 
 | Privacy settings | About and updates |
 | --- | --- |
