@@ -215,7 +215,7 @@ struct SettingsView: View {
             if !model.onboardingComplete { onboardingCard }
             SettingsCard("Appearance", symbol: "circle.lefthalf.filled") {
                 settingToggle(
-                    "Translucent interface (Experimental)",
+                    "Translucent interface",
                     detail: "Uses a modern frosted-glass background in every appearance.",
                     value: Binding(get: { model.transparentUI }, set: { model.setTransparentUI($0) })
                 )

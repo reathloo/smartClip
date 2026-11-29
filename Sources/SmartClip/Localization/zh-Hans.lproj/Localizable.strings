@@ -27,7 +27,7 @@
 "Recommended" = "推荐";
 "Remove" = "删除";
 "Appearance" = "外观";
-"Translucent interface (Experimental)" = "半透明界面（实验）";
+"Translucent interface" = "半透明界面";
 "Uses a modern frosted-glass background in every appearance." = "在每个外观中都使用现代磨砂玻璃背景。";
 "macOS Reduce Transparency is active, so SmartClip keeps the background solid." = "macOS 降低透明度处于活动状态，因此 SmartClip 保持背景纯色。";
 "Behavior" = "行为";

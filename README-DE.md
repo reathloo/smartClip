@@ -25,7 +25,7 @@ Cloud-Dienst, keine Telemetrie und keine externe Verarbeitung.
 ## Screenshots
 
 SmartClip unterstützt helle und dunkle Darstellungen, Listen- und
-Kartenansichten sowie eine optionale experimentelle transparente Oberfläche.
+Kartenansichten sowie eine optionale transparente Oberfläche.
 
 <p align="center">
   <img src="docs/screenshots/clipboard-dark-translucent.jpg" width="820" alt="SmartClip-Zwischenablageverlauf in der dunklen transparenten Darstellung">
@@ -37,7 +37,7 @@ Kartenansichten sowie eine optionale experimentelle transparente Oberfläche.
 
 | Allgemeine Einstellungen | Verlaufseinstellungen |
 | --- | --- |
-| <img src="docs/screenshots/settings-general.jpg" alt="Allgemeine SmartClip-Einstellungen mit der experimentellen transparenten Oberfläche"> | <img src="docs/screenshots/settings-history.jpg" alt="SmartClip-Einstellungen für Verlaufslayout, Speicher und Aufbewahrung"> |
+| <img src="docs/screenshots/settings-general.jpg" alt="Allgemeine SmartClip-Einstellungen mit der transparenten Oberfläche"> | <img src="docs/screenshots/settings-history.jpg" alt="SmartClip-Einstellungen für Verlaufslayout, Speicher und Aufbewahrung"> |
 
 | Datenschutzeinstellungen | Über SmartClip und Updates |
 | --- | --- |

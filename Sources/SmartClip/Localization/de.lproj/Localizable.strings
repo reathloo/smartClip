@@ -27,7 +27,7 @@
 "Recommended" = "Empfohlen";
 "Remove" = "Entfernen";
 "Appearance" = "Erscheinungsbild";
-"Translucent interface (Experimental)" = "Transparente Oberfläche (experimentell)";
+"Translucent interface" = "Transparente Oberfläche";
 "Uses a modern frosted-glass background in every appearance." = "Verwendet bei jedem Erscheinungsbild einen modernen Milchglashintergrund.";
 "macOS Reduce Transparency is active, so SmartClip keeps the background solid." = "„Transparenz reduzieren“ ist in macOS aktiv. SmartClip verwendet daher einen deckenden Hintergrund.";
 "Behavior" = "Verhalten";
