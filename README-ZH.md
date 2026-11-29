@@ -115,7 +115,7 @@ zsh scripts/run-dev.sh --check
 ```sh
 zsh scripts/run-dev.sh          # 构建并重新启动真实应用
 zsh scripts/run-dev.sh --ui     # 使用示例数据运行隔离的界面预览
-zsh scripts/test.sh             # 运行全部 143 项核心检查
+zsh scripts/test.sh             # 运行全部 150 项核心检查
 zsh scripts/build-app.sh        # 创建 dist/SmartClip.app
 ```
 
@@ -129,7 +129,7 @@ zsh scripts/build-app.sh        # 创建 dist/SmartClip.app
 GitHub Pages 发布 appcast。
 
 ```sh
-zsh scripts/package-release.sh v0.5.1
+zsh scripts/package-release.sh v0.6.0
 ```
 
 完整信息请参阅[发布指南](docs/RELEASE.md)、[测试报告](docs/TEST_REPORT.md)

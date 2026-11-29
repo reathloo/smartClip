@@ -120,7 +120,7 @@ zsh scripts/run-dev.sh --check
 ```sh
 zsh scripts/run-dev.sh          # 実際のアプリをビルドして再起動
 zsh scripts/run-dev.sh --ui     # サンプルデータを使った分離 UI プレビュー
-zsh scripts/test.sh             # 143 件のコアチェックをすべて実行
+zsh scripts/test.sh             # 150 件のコアチェックをすべて実行
 zsh scripts/build-app.sh        # dist/SmartClip.app を作成
 ```
 
@@ -136,7 +136,7 @@ UI プレビューは専用のペーストボードと分離された一時デ�
 を公開します。
 
 ```sh
-zsh scripts/package-release.sh v0.5.1
+zsh scripts/package-release.sh v0.6.0
 ```
 
 詳しくは[リリースガイド](docs/RELEASE.md)、[テストレポート](docs/TEST_REPORT.md)、

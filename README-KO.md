@@ -120,7 +120,7 @@ zsh scripts/run-dev.sh --check
 ```sh
 zsh scripts/run-dev.sh          # 실제 앱을 빌드하고 다시 시작
 zsh scripts/run-dev.sh --ui     # 샘플 데이터가 포함된 격리된 UI 미리보기
-zsh scripts/test.sh             # 코어 검사 143개 모두 실행
+zsh scripts/test.sh             # 코어 검사 150개 모두 실행
 zsh scripts/build-app.sh        # dist/SmartClip.app 생성
 ```
 
@@ -135,7 +135,7 @@ UI 미리보기는 별도의 클립보드와 격리된 임시 데이터를 사�
 GitHub Pages를 통한 appcast 게시를 수행합니다.
 
 ```sh
-zsh scripts/package-release.sh v0.5.1
+zsh scripts/package-release.sh v0.6.0
 ```
 
 전체 내용은 [릴리스 안내](docs/RELEASE.md), [테스트 보고서](docs/TEST_REPORT.md),
